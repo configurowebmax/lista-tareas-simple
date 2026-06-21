@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Tareas Simple Gratis | ConfiguroWeb</title>
+    <meta name="description" content="Organiza tu dia con esta lista de tareas gratis. Marca, filtra y guarda tus pendientes en tu navegador. Sin registro.">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Plus Jakarta Sans', sans-serif; }</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+            <span class="text-xl font-bold text-emerald-600">Configuro<span class="text-slate-900">Web</span></span>
+            <a href="https://configuroweb.com/tag/gratis" class="text-sm font-medium text-slate-600 hover:text-emerald-600">← Volver a Apps Gratuitas</a>
+        </div>
+    </header>
+    <main class="max-w-2xl mx-auto px-4 py-8 flex-grow w-full">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-900 mb-2">Lista de Tareas Simple</h1>
+            <p class="text-slate-500 text-sm">Organiza tu día. Tus tareas se guardan automáticamente.</p>
+        </div>
+
+        <form onsubmit="event.preventDefault(); addTask();" class="flex gap-2 mb-6">
+            <input type="text" id="taskInput" placeholder="¿Qué necesitas hacer?" required class="flex-1 px-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-6 rounded-xl cursor-pointer">Agregar</button>
+        </form>
+
+        <div class="flex justify-center gap-2 mb-6">
+            <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer">Todas</button>
+            <button onclick="setFilter('active')" id="filter-active" class="filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 cursor-pointer">Pendientes</button>
+            <button onclick="setFilter('done')" id="filter-done" class="filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 cursor-pointer">Completadas</button>
+        </div>
+
+        <div id="taskList" class="space-y-2"></div>
+        <div id="emptyMsg" class="text-center text-slate-400 text-sm py-12 hidden">No hay tareas. ¡Agrega la primera! 🎯</div>
+
+        <div id="stats" class="text-center text-xs text-slate-500 mt-6"></div>
+    </main>
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div class="max-w-5xl mx-auto px-4 py-6 text-center text-xs text-slate-400">&copy; 2026 ConfiguroWeb.</div>
+    </footer>
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        let filter = 'all';
+
+        function save() { localStorage.setItem('tasks', JSON.stringify(tasks)); }
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            if (!input.value.trim()) return;
+            tasks.unshift({ id: Date.now(), text: input.value.trim(), done: false });
+            input.value = '';
+            save(); render();
+        }
+
+        function toggleTask(id) {
+            const t = tasks.find(t => t.id === id);
+            if (t) { t.done = !t.done; save(); render(); }
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            save(); render();
+        }
+
+        function setFilter(f) {
+            filter = f;
+            document.querySelectorAll('.filter-btn').forEach(b => b.className = 'filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 cursor-pointer');
+            document.getElementById('filter-' + f).className = 'filter-btn px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer';
+            render();
+        }
+
+        function render() {
+            const list = document.getElementById('taskList');
+            const filtered = tasks.filter(t => filter === 'all' ? true : filter === 'active' ? !t.done : t.done);
+            
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                document.getElementById('emptyMsg').classList.remove('hidden');
+            } else {
+                document.getElementById('emptyMsg').classList.add('hidden');
+                list.innerHTML = filtered.map(t => `
+                    <div class="bg-white border border-slate-200 rounded-xl px-4 py-3 flex items-center gap-3 group">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" class="w-5 h-5 accent-emerald-600 cursor-pointer flex-shrink-0">
+                        <span class="flex-1 text-sm ${t.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(t.text)}</span>
+                        <button onclick="deleteTask(${t.id})" class="text-rose-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-sm">✕</button>
+                    </div>
+                `).join('');
+            }
+
+            const done = tasks.filter(t => t.done).length;
+            document.getElementById('stats').innerText = tasks.length > 0 ? `${done} de ${tasks.length} completadas` : '';
+        }
+
+        function escapeHtml(s) { const d = document.createElement('div'); d.innerText = s; return d.innerHTML; }
+
+        document.addEventListener('DOMContentLoaded', render);
+    </script>
+</body>
+</html>
